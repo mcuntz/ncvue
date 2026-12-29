@@ -29,7 +29,11 @@ History
 """
 import numpy as np
 from ncvue import ncvue
-
+try:
+    import xarray as xr
+    ihavex = True
+except ModuleNotFoundError:
+    ihavex = False
 
 def main():
     import argparse
@@ -61,6 +65,11 @@ def main():
     #     ncfile = ncfile[0]
     # else:
     #     ncfile = ''
+
+    if usex and (not ihavex):
+        usex = False
+        print('Warning: xarray not installed. Ignore -x command'
+              ' line argument.')
 
     # This must be before any other call to matplotlib
     # because it uses the TkAgg backend.
