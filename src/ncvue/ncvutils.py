@@ -73,6 +73,8 @@ History
    * Copy parse_entry from dfvutils again, deducing datetime string,
      Nov 2025, Matthias Cuntz
    * Use set_window_geometry from dfvScreen, Nov 2025, Matthias Cuntz
+   * Add *ncpath* functions to open non-ASCII file paths on Windows,
+     Dec 2026, Huang Dy
 
 """
 import tkinter as tk

@@ -42,7 +42,7 @@ History
    * Draw canvas as last element so that UI controls are displayed
      as long as possible, Dec 2025, Matthias Cuntz
    * Remove self from definition of _minmax_ylim, Jun 2026, Matthias Cuntz
-
+   * Open non-ASCII file paths on Windows, Dec 2026, Huang Dy
 
 """
 import tkinter as tk

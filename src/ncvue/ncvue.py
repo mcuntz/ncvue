@@ -39,6 +39,7 @@ History
    * Include xarray to read input files, Feb 2025, Matthias Cuntz
    * Use ncvScreen for window sizes, Nov 2025, Matthias Cuntz
    * Use set_window_geometry from dfvScreen, Nov 2025, Matthias Cuntz
+   * Open non-ASCII file paths on Windows, Dec 2026, Huang Dy
 
 """
 import os

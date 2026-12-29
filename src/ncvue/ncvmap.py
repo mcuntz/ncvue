@@ -49,6 +49,9 @@ History
      as long as possible, Dec 2025, Matthias Cuntz
    * Only colormaps where png exists, Jul 2026, Matthias Cuntz
    * Plot single >= 2D variable at start, Jul 2026, Matthias Cuntz
+   * Open non-ASCII file paths on Windows, Dec 2026, Huang Dy
+   * Catch central longitude -0.0, which does not work with proj4,
+     Dec 2026, Matthias Cuntz
 
 """
 import os
@@ -1508,6 +1511,8 @@ class ncvMap(Frame):
             self.iclon = float(clon)
         else:
             self.iclon = self.ixxmean
+        if self.iclon == abs(self.iclon):  # Catch -0.0
+            self.iclon = abs(self.iclon)
         # plot options
         if rev_cmap:
             cmap = cmap + '_r'
