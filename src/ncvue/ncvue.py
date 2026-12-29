@@ -66,6 +66,7 @@ import numpy as np
 from .ncvmethods import analyse_netcdf
 from .ncvscreen import ncvScreen
 from .ncvmain import ncvMain
+from .ncvutils import ncpath
 
 
 __all__ = ['ncvue']
@@ -228,12 +229,12 @@ def ncvue(ncfile=[], miss=np.nan, usex=False):
     if len(ncfile) > 0:
         if top.usex:
             if len(ncfile) > 1:
-                top.fi = xr.open_mfdataset(ncfile)
+                top.fi = xr.open_mfdataset([ncpath(nn) for nn in ncfile])
             else:
-                top.fi = xr.open_dataset(ncfile[0])
+                top.fi = xr.open_dataset(ncpath(ncfile[0]))
         else:
             for ii, nn in enumerate(ncfile):
-                top.fi.append(nc.Dataset(nn, 'r'))
+                top.fi.append(nc.Dataset(ncpath(nn), 'r'))
                 if len(ncfile) > 1:
                     nnc = np.ceil(np.log10(len(ncfile))).astype(int)
                     top.groups.append(f'file{ii:0{nnc}d}')

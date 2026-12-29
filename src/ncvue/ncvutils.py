@@ -27,6 +27,7 @@ The following functions are provided:
    get_standard_name
    get_units
    list_intersection
+   ncpath
    parse_entry
    selvar
    set_axis_label
@@ -80,6 +81,11 @@ try:
 except ModuleNotFoundError:
     from tkinter import Toplevel
 from math import isfinite
+import atexit
+import hashlib
+import os
+import shutil
+import tempfile
 import numpy as np
 import matplotlib.dates as mpld
 import cartopy.crs as ccrs
@@ -96,7 +102,7 @@ __all__ = ['DIMMETHODS',
            'add_cyclic', 'has_cyclic', 'clone_ncvmain',
            'format_coord_contour', 'format_coord_map', 'format_coord_scatter',
            'get_slice', 'get_standard_name', 'get_units',
-           'list_intersection', 'parse_entry',
+           'list_intersection', 'ncpath', 'parse_entry',
            'selvar', 'set_axis_label', 'set_miss',
            'spinbox_values', 'vardim2var',
            'xzip_dim_name_length', 'zip_dim_name_length']
@@ -840,6 +846,142 @@ def list_intersection(lst1, lst2):
         return list(set(lst1).intersection(lst2))
     else:
         return [ ll for ll in lst1 if ll in lst2 ]
+
+
+_NCPATH_TMPDIR = None
+"""
+Temporary directory holding the symbolic links and copies of ncpath.
+"""
+
+
+def _ncpath_tmpdir():
+    """
+    Create and return the temporary directory used by ncpath.
+
+    The directory is created once per process and removed at process exit.
+    Return None if it cannot be created.
+
+    """
+    global _NCPATH_TMPDIR
+    if _NCPATH_TMPDIR is None:
+        try:
+            _NCPATH_TMPDIR = tempfile.mkdtemp(prefix='ncvue-files-')
+            atexit.register(shutil.rmtree, _NCPATH_TMPDIR,
+                            ignore_errors=True)
+        except OSError:
+            _NCPATH_TMPDIR = ''
+    return _NCPATH_TMPDIR or None
+
+
+def _ncpath_hash(path):
+    """
+    Return a short ASCII name representing the path.
+
+    """
+    return hashlib.md5(path.encode('utf-8')).hexdigest()[:16]
+
+
+def ncpath(path):
+    """
+    Return a path of the same file that netCDF4 can open on Windows.
+
+    The netCDF4 C library opens files with the ANSI code page on Windows.
+    Paths containing non-ASCII characters, e.g. Chinese, fail with
+    FileNotFoundError even though the file exists. ncpath returns an
+    ASCII-only path of the same file. It tries, in order,
+
+    1. the DOS 8.3 short path (local volumes with 8.3 name generation),
+    2. a symbolic link of the highest directory with non-ASCII characters
+       in its path, so that link name and remaining path are ASCII only,
+    3. a symbolic link of the file itself,
+    4. a copy of the file in the temporary directory.
+
+    Symbolic links and copies are put into a temporary directory that is
+    removed when the Python process exits. The original path is returned
+    unchanged on operating systems other than Windows, if it contains
+    ASCII characters only, and if none of the tries above succeeds.
+
+    Parameters
+    ----------
+    path : str
+        Path of a netcdf file.
+
+    Returns
+    -------
+    str
+        Path of the same file containing ASCII characters only.
+
+    """
+    path = os.fspath(path)
+    if os.name != 'nt' or all(ord(c) < 128 for c in path):
+        return path
+
+    # DOS 8.3 short path
+    try:
+        import ctypes
+        gspn = ctypes.windll.kernel32.GetShortPathNameW
+        gspn.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+        gspn.restype = ctypes.c_uint32
+        n = gspn(path, None, 0)
+        if n > 0:
+            buf = ctypes.create_unicode_buffer(n)
+            gspn(path, buf, n)
+            if (buf.value != path and all(ord(c) < 128 for c in buf.value)
+                    and os.path.exists(buf.value)):
+                return buf.value
+    except Exception:
+        pass
+
+    tmpdir = _ncpath_tmpdir()
+    if tmpdir is None:
+        return path
+
+    norm = os.path.normpath(path)
+
+    # symbolic link of the highest directory with non-ASCII characters
+    # in its path, so that link name and remaining path are ASCII only
+    drive, tail = os.path.splitdrive(norm)
+    parts = [pp for pp in tail.split(os.sep) if pp]
+    idir = -1
+    for ii, pp in enumerate(parts[:-1]):
+        if not all(ord(c) < 128 for c in pp):
+            idir = ii
+            break
+    if idir >= 0:
+        badir = drive + os.sep + os.sep.join(parts[:idir + 1])
+        rest = norm[len(badir):]
+        link = os.path.join(tmpdir, _ncpath_hash(badir))
+        try:
+            if not os.path.exists(link):
+                os.symlink(badir, link, target_is_directory=True)
+            cand = link + rest
+            if all(ord(c) < 128 for c in cand) and os.path.exists(cand):
+                return cand
+        except OSError:
+            pass
+
+    # symbolic link of the file itself
+    ext = os.path.splitext(norm)[1]
+    link = os.path.join(tmpdir, _ncpath_hash(norm) + ext)
+    try:
+        if not os.path.exists(link):
+            os.symlink(norm, link)
+        if os.path.exists(link):
+            return link
+    except OSError:
+        pass
+
+    # copy of the file
+    try:
+        copy = os.path.join(tmpdir, _ncpath_hash(norm) + '_copy' + ext)
+        if not os.path.exists(copy):
+            shutil.copy2(norm, copy)
+        if os.path.exists(copy):
+            return copy
+    except OSError:
+        pass
+
+    return path
 
 
 def parse_entry(text):

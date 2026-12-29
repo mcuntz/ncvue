@@ -56,7 +56,8 @@ try:
     ihavex = True
 except ModuleNotFoundError:
     ihavex = False
-from .ncvutils import clone_ncvmain, format_coord_contour, selvar
+from .ncvutils import clone_ncvmain, format_coord_contour, ncpath
+from .ncvutils import selvar
 from .ncvutils import set_axis_label, vardim2var
 from .ncvmethods import analyse_netcdf, get_slice_miss
 from .ncvmethods import set_dim_x, set_dim_y, set_dim_z
@@ -487,7 +488,7 @@ class ncvContour(Frame):
             # open new netcdf file
             ianalyse = True
             for ii, nn in enumerate(ncfile):
-                self.top.fi.append(nc.Dataset(nn, 'r'))
+                self.top.fi.append(nc.Dataset(ncpath(nn), 'r'))
                 if len(ncfile) > 1:
                     nnc = np.ceil(np.log10(len(ncfile))).astype(int)
                     self.top.groups.append(f'file{ii:0{nnc}d}')
@@ -544,9 +545,10 @@ class ncvContour(Frame):
             self.top.firstvar = ''  # single 2D variable
             # open new netcdf file
             if len(ncfile) > 1:
-                self.top.fi = xr.open_mfdataset(ncfile)
+                self.top.fi = xr.open_mfdataset(
+                    [ncpath(nn) for nn in ncfile])
             else:
-                self.top.fi = xr.open_dataset(ncfile[0])
+                self.top.fi = xr.open_dataset(ncpath(ncfile[0]))
             analyse_netcdf(self.top)
             # reset panel
             self.reinit()
