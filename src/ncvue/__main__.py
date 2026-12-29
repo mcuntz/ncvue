@@ -25,6 +25,7 @@ History
    * Written Nov-Dec 2020 by Matthias Cuntz (mc (at) macu (dot) de)
    * Made ncvue a gui_script entry_point, May 2022, Matthias Cuntz
    * Include xarray to read input files, Feb 2025, Matthias Cuntz
+   * Warn if no xarray but -x given, Dec 2026, Matthias Cuntz
 
 """
 import numpy as np

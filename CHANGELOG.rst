@@ -1,6 +1,11 @@
 Changelog
 ---------
 
+v6.7 (Dec 2026)
+  - Warn if no xarray installed but -x command line argument given.
+  - Catch central longitude -0.0, which does not work with proj4.
+  - Open non-ASCII file paths on Windows; contributed by Huang Dy.
+
 v6.6 (Jul 2026)
   - Plot variable at start up if only one >= 2D variable in file.
 
